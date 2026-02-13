@@ -1,0 +1,19 @@
+#!/bin/bash
+
+if sbt compile; then
+  # Сборка докер образа в локальный докер
+  sbt docker:publishLocal
+  # Ставим метку на собранный образ для отправки в репозиторий altyn-i
+  docker tag altynml/altyn_bi_msv018 registry.altyn-i.kz/big-data/big-data/altyn_bi_msv018:latest
+  # Отправляем в репозиторий altyn-i
+  docker login registry.altyn-i.kz
+  docker push registry.altyn-i.kz/big-data/big-data/altyn_bi_msv018:latest
+  docker logout
+  # Очищаем старые образы без ссылок чтоб место на диске не кончалось
+  # Образ занимает около 400Мб при каждой сборке это много
+  docker rmi $(docker images registry.altyn-i.kz/big-data/big-data/altyn_bi_msv018 --filter "dangling=true" -q) >/dev/null 2>&1
+  docker rmi $(docker images altynml/altyn_bi_msv011 --filter "dangling=true" -q) >/dev/null 2>&1
+else
+  echo "Failed to build project. Publish omitted" >&2
+  exit 1
+fi
